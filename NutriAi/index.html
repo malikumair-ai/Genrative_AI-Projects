@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NutriAI — Smart Calorie Tracking</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase/db.js"></script>
+<script src="agent/agent.js"></script>
+<script src="shared/components.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #12120f; }
+::-webkit-scrollbar-thumb { background: #444440; border-radius: 10px; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes pulse-soft { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+@keyframes ringFill { from { stroke-dashoffset: var(--circ); } to { stroke-dashoffset: var(--target); } }
+.animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+.animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+.demo-ring circle { transition: stroke-dashoffset 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.demo-meal { opacity:0; animation: slideUp 0.5s ease-out forwards; }
+.hero-glow { position:absolute; width:600px; height:600px; border-radius:50%; filter:blur(120px); opacity:0.08; pointer-events:none; }
+
+.reveal { opacity:0; transform:translateY(30px); transition:all 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal.revealed { opacity:1; transform:translateY(0); }
+.reveal-delay-1 { transition-delay:0.1s; }
+.reveal-delay-2 { transition-delay:0.2s; }
+.reveal-delay-3 { transition-delay:0.3s; }
+.reveal-delay-4 { transition-delay:0.4s; }
+
+.feature-img { @apply rounded-2xl overflow-hidden border border-outline-variant/30 bg-surface-container-low; }
+.feature-img img { @apply w-full h-full object-cover transition-transform duration-700 group-hover:scale-105; }
+</style>
+<script id="tailwind-config">
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "surface": "#12120f","surface-dim": "#12120f","surface-bright": "#383834",
+        "surface-container-lowest": "#181814","surface-container-low": "#1e1e1a",
+        "surface-container": "#2c2c28","surface-container-high": "#383834","surface-container-highest": "#444440",
+        "on-surface": "#f0ece4","on-surface-variant": "#9e9488",
+        "inverse-surface": "#f0ece4","inverse-on-surface": "#2c2c28",
+        "outline": "#4a4440","outline-variant": "#3d3832","surface-tint": "#e8a87c",
+        "primary": "#e8a87c","on-primary": "#3d1f00","primary-container": "#d4834a","on-primary-container": "#4a2800","inverse-primary": "#c77d3a",
+        "secondary": "#7ec8a0","on-secondary": "#00331e","secondary-container": "#3a9d6e","on-secondary-container": "#00331e",
+        "tertiary": "#b8a9e8","on-tertiary": "#1e0f4a","tertiary-container": "#8b7ac4","on-tertiary-container": "#1e0f4a",
+        "error": "#f28b82","on-error": "#601410","error-container": "#8c2a22","on-error-container": "#ffdad6",
+        "background": "#12120f","on-background": "#f0ece4","surface-variant": "#444440"
+      },
+      borderRadius: { DEFAULT:"0.25rem", lg:"0.375rem", xl:"0.75rem", "2xl":"1rem", full:"9999px" },
+      fontFamily: { "display": ["Playfair Display"], "body": ["Inter"], "mono": ["JetBrains Mono"] }
+    }
+  }
+}
+</script>
+</head>
+<body class="bg-surface text-on-surface font-body overflow-x-hidden flex flex-col min-h-screen">
+
+<main class="flex-1 pt-20">
+
+  <!-- ── Hero ── -->
+  <section class="relative min-h-[90vh] flex items-center overflow-hidden">
+    <div class="hero-glow bg-primary" style="top:-20%;left:-10%"></div>
+    <div class="hero-glow bg-secondary" style="bottom:-20%;right:-10%"></div>
+    <div class="max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center py-16 lg:py-0">
+      
+      <div class="lg:col-span-6 space-y-8 animate-fade-in relative z-10">
+        <span class="inline-flex text-xs font-mono uppercase tracking-widest text-primary bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">One number. One habit.</span>
+        <h1 class="text-5xl lg:text-7xl font-bold font-display tracking-tight leading-[1.05] text-on-surface">
+          Track your <span class="bg-gradient-to-r from-primary to-primary-container bg-clip-text text-transparent">calories</span>.<br/>Reach your goals.
+        </h1>
+        <p class="text-lg text-on-surface-variant max-w-xl leading-relaxed">
+          No macros, no complexity. Log what you eat, see your daily progress, and get AI insights — all in one beautiful place.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <button onclick="NutriUI.openAuthModal()" class="px-8 py-4 bg-primary text-on-primary hover:brightness-110 font-semibold rounded-full shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 text-sm">
+            Get Started Free
+          </button>
+          <a href="#how-it-works" class="px-8 py-4 bg-surface-container border border-outline-variant hover:bg-surface-container-high font-semibold rounded-full transition-all duration-300 text-sm">
+            See How It Works
+          </a>
+        </div>
+        <div class="flex items-center gap-6 text-sm text-on-surface-variant">
+          <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> No account needed to explore</span>
+          <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span> AI-powered analysis</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 flex justify-center lg:justify-end relative z-10">
+        <div class="bg-surface-container-low border border-outline-variant rounded-3xl p-8 md:p-10 w-full max-w-md relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-48 h-48 bg-primary opacity-[0.04] blur-3xl rounded-full"></div>
+          
+          <div class="text-center mb-8">
+            <span class="text-xs font-mono uppercase tracking-wider text-on-surface-variant">Your Daily Energy</span>
+          </div>
+
+          <div class="flex flex-col items-center">
+            <div class="relative w-48 h-48">
+              <svg class="w-full h-full -rotate-90 transform demo-ring" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" fill="none" r="42" stroke="#444440" stroke-width="8"/>
+                <circle id="demoRing" cx="50" cy="50" fill="none" r="42" stroke="#e8a87c" stroke-width="8" stroke-linecap="round" 
+                  stroke-dasharray="263.89" stroke-dashoffset="263.89" style="transition: stroke-dashoffset 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="demoRemaining" class="text-4xl font-bold font-display text-on-surface">2,000</span>
+                <span class="text-xs font-mono text-on-surface-variant mt-1">kcal remaining</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 space-y-3 min-h-[140px]" id="demoMealsContainer">
+            <div class="text-center py-6">
+              <span class="material-symbols-outlined text-3xl text-on-surface-variant/30">restaurant_menu</span>
+              <p class="text-xs text-on-surface-variant/50 mt-2">Watch how it works →</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── How It Works ── -->
+  <section id="how-it-works" class="py-24 relative">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto space-y-4 mb-16 reveal">
+        <span class="text-xs font-mono uppercase tracking-widest text-primary bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">Simple as 1-2-3</span>
+        <h2 class="text-4xl lg:text-5xl font-bold font-display text-on-surface">How It Works</h2>
+        <p class="text-on-surface-variant">Three steps to take control of your nutrition. No complexity, no overwhelm.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-surface-container-low border border-outline-variant p-8 rounded-2xl group hover:border-primary/30 transition-all reveal reveal-delay-1">
+          <div class="w-14 h-14 bg-primary/10 border border-primary/20 text-primary rounded-2xl flex items-center justify-center text-xl font-bold font-display mb-5">01</div>
+          <h3 class="text-xl font-bold font-display mb-3">Log Your Meals</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">Type what you ate and its calories. Pick a meal slot, set the time. That's two taps. That's it.</p>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant p-8 rounded-2xl group hover:border-secondary/30 transition-all reveal reveal-delay-2">
+          <div class="w-14 h-14 bg-secondary/10 border border-secondary/20 text-secondary rounded-2xl flex items-center justify-center text-xl font-bold font-display mb-5">02</div>
+          <h3 class="text-xl font-bold font-display mb-3">Watch Your Ring</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">Your calorie ring shows how much you have left. Every meal depletes it — a simple, satisfying visual.</p>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant p-8 rounded-2xl group hover:border-tertiary/30 transition-all reveal reveal-delay-3">
+          <div class="w-14 h-14 bg-tertiary/10 border border-tertiary/20 text-tertiary rounded-2xl flex items-center justify-center text-xl font-bold font-display mb-5">03</div>
+          <h3 class="text-xl font-bold font-display mb-3">Get AI Insights</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">Your personal AI coach analyzes your day, motivates you with quotes, and spots patterns you might miss.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Dashboard Feature ── -->
+  <section class="py-24 bg-surface-container-low/40 border-y border-outline-variant/10">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 space-y-6 reveal">
+          <span class="inline-flex text-xs font-mono uppercase tracking-widest text-primary bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">Feature</span>
+          <h2 class="text-4xl font-bold font-display text-on-surface">Command Center Dashboard</h2>
+          <p class="text-on-surface-variant leading-relaxed">Your daily nutrition hub. See everything at a glance — streak, ring, quick-add, today's meals, and a heat calendar that shows your weekly consistency.</p>
+          <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-primary text-sm">bolt</span></span>
+              <div><strong class="text-sm text-on-surface">Quick-Add Meal</strong><p class="text-xs text-on-surface-variant mt-0.5">Log a meal in 2 taps from your dashboard — name, calories, and slot. No page navigation needed.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-secondary text-sm">local_fire_department</span></span>
+              <div><strong class="text-sm text-on-surface">Streak Ribbon &amp; Heat Calendar</strong><p class="text-xs text-on-surface-variant mt-0.5">A GitHub-style heat map of your week. Green means goal met. Empty squares remind you to log.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-tertiary/10 border border-tertiary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-tertiary text-sm">celebration</span></span>
+              <div><strong class="text-sm text-on-surface">Celebration Confetti</strong><p class="text-xs text-on-surface-variant mt-0.5">When you hit your daily goal, confetti rains. Small joy, big motivation.</p></div>
+            </li>
+          </ul>
+        </div>
+        <div class="lg:col-span-6 reveal reveal-delay-1">
+          <div class="bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden shadow-2xl">
+
+            <!-- Browser chrome -->
+            <div class="flex items-center gap-2 px-5 py-3 bg-surface-container border-b border-outline-variant/30">
+              <span class="w-3 h-3 rounded-full bg-error/70"></span>
+              <span class="w-3 h-3 rounded-full bg-yellow-500/70"></span>
+              <span class="w-3 h-3 rounded-full bg-secondary/70"></span>
+              <span class="ml-3 text-[10px] font-mono text-on-surface-variant/60">dashboard — NutriAI</span>
+            </div>
+
+            <!-- Dashboard preview -->
+            <div class="p-5 space-y-5 text-[13px] leading-relaxed">
+
+              <!-- Streak -->
+              <div class="flex items-center justify-between bg-surface-container border border-outline-variant/30 rounded-xl px-4 py-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-lg">🔥</span>
+                  <div><span class="font-bold font-display text-on-surface">3</span><span class="text-on-surface-variant ml-1">day streak</span></div>
+                </div>
+                <span class="text-[10px] font-mono text-on-surface-variant">Today · <span class="text-secondary">Live</span></span>
+              </div>
+
+              <!-- Ring + Quick Add row -->
+              <div class="flex flex-wrap gap-4">
+                <div class="flex-1 min-w-[140px] bg-surface-container border border-outline-variant/30 rounded-xl px-4 py-3 flex flex-col items-center text-center">
+                  <span class="text-[10px] font-mono text-on-surface-variant uppercase tracking-wider">Energy</span>
+                  <div class="relative w-20 h-20 my-2">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" fill="none" r="42" stroke="#444440" stroke-width="8"/>
+                      <circle cx="50" cy="50" fill="none" r="42" stroke="#e8a87c" stroke-width="8" stroke-linecap="round"
+                        stroke-dasharray="263.89" stroke-dashoffset="79.17" style="transition: stroke-dashoffset 0.6s"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-lg font-bold font-display text-on-surface">1,200</span><span class="text-[8px] font-mono text-on-surface-variant">kcal left</span></div>
+                  </div>
+                  <div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-primary to-primary-container rounded-full" style="width:70%"></div></div>
+                  <div class="flex justify-between w-full text-[9px] text-on-surface-variant mt-1"><span>800 logged</span><span>2,000 goal</span></div>
+                </div>
+
+                <div class="flex-1 min-w-[180px] bg-surface-container border border-outline-variant/30 rounded-xl px-4 py-3 space-y-2">
+                  <span class="text-[10px] font-mono text-on-surface-variant uppercase tracking-wider">Quick Add</span>
+                  <div class="flex gap-1.5">
+                    <div class="flex-1 h-7 bg-surface-container-lowest border border-outline-variant/50 rounded text-[10px] px-2.5 flex items-center text-on-surface-variant/60">Meal name</div>
+                    <div class="w-14 h-7 bg-surface-container-lowest border border-outline-variant/50 rounded text-[10px] px-2 flex items-center text-on-surface-variant/60">kcal</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <div class="flex-1 h-7 bg-surface-container-lowest border border-outline-variant/50 rounded text-[10px] px-2.5 flex items-center text-on-surface-variant/60">Breakfast</div>
+                    <div class="w-14 h-7 bg-primary/20 text-primary rounded text-[10px] flex items-center justify-center font-semibold">Log</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Summary cards -->
+              <div class="grid grid-cols-3 gap-3">
+                <div class="bg-surface-container border border-outline-variant/30 rounded-xl px-3 py-2.5 text-center"><span class="text-xs font-mono text-on-surface-variant">Calories</span><div class="text-lg font-bold font-display text-primary">800</div></div>
+                <div class="bg-surface-container border border-outline-variant/30 rounded-xl px-3 py-2.5 text-center"><span class="text-xs font-mono text-on-surface-variant">Meals</span><div class="text-lg font-bold font-display text-secondary">3</div></div>
+                <div class="bg-surface-container border border-outline-variant/30 rounded-xl px-3 py-2.5 text-center"><span class="text-xs font-mono text-on-surface-variant">Streak</span><div class="text-lg font-bold font-display text-tertiary">3d</div></div>
+              </div>
+
+              <!-- Heat calendar + Meals -->
+              <div class="flex flex-wrap gap-4">
+                <div class="flex-1 min-w-[140px] space-y-1.5">
+                  <span class="text-[10px] font-mono text-on-surface-variant uppercase tracking-wider">This Week</span>
+                  <div class="grid grid-cols-7 gap-1">
+                    <div class="aspect-square rounded bg-secondary" style="opacity:0.9"></div>
+                    <div class="aspect-square rounded bg-primary/70"></div>
+                    <div class="aspect-square rounded bg-secondary" style="opacity:0.7"></div>
+                    <div class="aspect-square rounded bg-secondary" style="opacity:0.5"></div>
+                    <div class="aspect-square rounded bg-primary/30"></div>
+                    <div class="aspect-square rounded bg-surface-container-highest"></div>
+                    <div class="aspect-square rounded bg-surface-container-highest"></div>
+                  </div>
+                  <div class="flex gap-1 text-[8px] text-on-surface-variant"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+                </div>
+
+                <div class="flex-[2] min-w-[180px] space-y-1.5">
+                  <span class="text-[10px] font-mono text-on-surface-variant uppercase tracking-wider">Today's Meals</span>
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between bg-surface-container border border-outline-variant/20 rounded-lg px-3 py-1.5"><span class="text-xs">🥑 Toast</span><span class="text-xs font-bold text-primary">320</span></div>
+                    <div class="flex items-center justify-between bg-surface-container border border-outline-variant/20 rounded-lg px-3 py-1.5"><span class="text-xs">🥗 Salad</span><span class="text-xs font-bold text-primary">450</span></div>
+                    <div class="flex items-center justify-between bg-surface-container border border-outline-variant/20 rounded-lg px-3 py-1.5"><span class="text-xs">🍎 Snack</span><span class="text-xs font-bold text-primary">130</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AI Coach mini -->
+              <div class="bg-surface-container border border-outline-variant/30 rounded-xl px-4 py-3 flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                  <span class="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center text-primary text-sm">✨</span>
+                  <div>
+                    <span class="text-xs font-semibold text-on-surface">AI Coach</span>
+                    <p class="text-[11px] text-on-surface-variant mt-0.5 leading-relaxed">"Great pace today! You're 40% through your goal with balanced meals."</p>
+                  </div>
+                </div>
+                <span class="w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface-variant text-xs material-symbols-outlined">refresh</span>
+              </div>
+
+            </div>
+
+            <div class="px-5 py-3 border-t border-outline-variant/20 bg-surface-container/50 text-center">
+              <span class="text-[11px] text-on-surface-variant">Log in to see your live dashboard</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Log Meal Feature ── -->
+  <section class="py-24">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 order-last lg:order-first reveal">
+          <div class="bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden group">
+            <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&q=80&auto=format&fit=crop" alt="Fresh ingredients" class="w-full h-72 md:h-96 object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy"/>
+            <div class="p-5 border-t border-outline-variant/20"><p class="text-xs text-on-surface-variant">Log meals with slots, times, and servings. AI estimates calories from photos or descriptions.</p></div>
+          </div>
+        </div>
+        <div class="lg:col-span-6 space-y-6 order-first lg:order-last reveal reveal-delay-1">
+          <span class="inline-flex text-xs font-mono uppercase tracking-widest text-secondary bg-secondary/10 px-3 py-1.5 rounded-full border border-secondary/20">Feature</span>
+          <h2 class="text-4xl font-bold font-display text-on-surface">Smart Meal Logging</h2>
+          <p class="text-on-surface-variant leading-relaxed">Log meals with precision. Pick a slot (breakfast, lunch, dinner, snack), set the time, add servings. Your progress ring updates instantly.</p>
+          <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-secondary text-sm">restaurant</span></span>
+              <div><strong class="text-sm text-on-surface">Meal Slots &amp; Timing</strong><p class="text-xs text-on-surface-variant mt-0.5">Organize by breakfast, lunch, dinner, or snack. Each meal shows when you ate it.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-secondary text-sm">auto_awesome</span></span>
+              <div><strong class="text-sm text-on-surface">AI Estimation</strong><p class="text-xs text-on-surface-variant mt-0.5">Describe a meal or snap a photo — the AI estimates the calories for you.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-secondary text-sm">history</span></span>
+              <div><strong class="text-sm text-on-surface">Meal History</strong><p class="text-xs text-on-surface-variant mt-0.5">View, edit, or delete past meals. Your data, your control.</p></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── BMI Calculator Feature ── -->
+  <section class="py-24 bg-surface-container-low/40 border-y border-outline-variant/10">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-6 space-y-6 reveal">
+          <span class="inline-flex text-xs font-mono uppercase tracking-widest text-tertiary bg-tertiary/10 px-3 py-1.5 rounded-full border border-tertiary/20">Free Tool</span>
+          <h2 class="text-4xl font-bold font-display text-on-surface">BMI Calculator</h2>
+          <p class="text-on-surface-variant leading-relaxed">Check your body mass index and healthy weight range with our interactive calculator. Adjust age, height, and weight with sliders — see instant results.</p>
+          <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-tertiary/10 border border-tertiary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-tertiary text-sm">straighten</span></span>
+              <div><strong class="text-sm text-on-surface">BMI &amp; Category</strong><p class="text-xs text-on-surface-variant mt-0.5">See your BMI score and category — underweight, normal, overweight, or obese — with a visual meter.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-tertiary/10 border border-tertiary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-tertiary text-sm">monitor_heart</span></span>
+              <div><strong class="text-sm text-on-surface">Basal Metabolic Rate</strong><p class="text-xs text-on-surface-variant mt-0.5">Your BMR calculated from your age, gender, height, and weight. Changes as you adjust each slider.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-tertiary/10 border border-tertiary/20 flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-tertiary text-sm">monitor_weight</span></span>
+              <div><strong class="text-sm text-on-surface">Healthy Range</strong><p class="text-xs text-on-surface-variant mt-0.5">Know your ideal weight range based on standard BMI guidelines. Instant feedback as you adjust.</p></div>
+            </li>
+          </ul>
+        </div>
+        <div class="lg:col-span-6 reveal reveal-delay-1">
+          <div class="bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden group">
+            <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&q=80&auto=format&fit=crop" alt="Person measuring waist" class="w-full h-72 md:h-96 object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy"/>
+            <div class="p-5 border-t border-outline-variant/20"><p class="text-xs text-on-surface-variant">Interactive BMI calculator with sliders, visual meter, and BMR reading.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Why NutriAI ── -->
+  <section class="py-24">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto space-y-4 mb-16 reveal">
+        <span class="text-xs font-mono uppercase tracking-widest text-primary bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">Why NutriAI?</span>
+        <h2 class="text-4xl lg:text-5xl font-bold font-display text-on-surface">Built for humans, not spreadsheets</h2>
+        <p class="text-on-surface-variant">Most nutrition apps overwhelm you with macros, grams, and percentages. NutriAI strips it down to one number — your calories — and wraps it in an experience that feels good to use.</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-surface-container-low border border-outline-variant p-6 rounded-2xl space-y-3 group hover:border-primary/30 transition-all reveal reveal-delay-1">
+          <span class="material-symbols-outlined text-3xl text-primary">local_fire_department</span>
+          <p class="text-sm font-semibold">Calorie Ring</p>
+          <p class="text-xs text-on-surface-variant">See your remaining budget at a glance. No math required.</p>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant p-6 rounded-2xl space-y-3 group hover:border-secondary/30 transition-all reveal reveal-delay-2">
+          <span class="material-symbols-outlined text-3xl text-secondary">psychology</span>
+          <p class="text-sm font-semibold">AI Analysis</p>
+          <p class="text-xs text-on-surface-variant">Daily insights tailored to your actual eating patterns.</p>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant p-6 rounded-2xl space-y-3 group hover:border-tertiary/30 transition-all reveal reveal-delay-3">
+          <span class="material-symbols-outlined text-3xl text-tertiary">straighten</span>
+          <p class="text-sm font-semibold">BMI Calculator</p>
+          <p class="text-xs text-on-surface-variant">Check your BMI, BMR, and healthy weight range instantly.</p>
+        </div>
+        <div class="bg-surface-container-low border border-outline-variant p-6 rounded-2xl space-y-3 group hover:border-primary/30 transition-all reveal reveal-delay-4">
+          <span class="material-symbols-outlined text-3xl text-primary">auto_awesome</span>
+          <p class="text-sm font-semibold">AI Estimation</p>
+          <p class="text-xs text-on-surface-variant">Snap a photo or describe a meal — AI estimates the calories.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ── -->
+  <section class="py-24 text-center bg-surface-container-low/30 border-t border-outline-variant/10">
+    <div class="max-w-2xl mx-auto px-6 space-y-6 reveal">
+      <h2 class="text-4xl lg:text-5xl font-bold font-display text-on-surface">Ready to start?</h2>
+      <p class="text-on-surface-variant text-lg">Join NutriAI and discover how simple calorie tracking can be. No credit card, no commitment.</p>
+      <button onclick="NutriUI.openAuthModal()" class="inline-block px-10 py-4 bg-primary text-on-primary hover:brightness-110 font-semibold rounded-full shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 text-sm">
+        Create Your Free Account
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+NutriUI.init();
+
+// ── Scroll Reveal ──
+(function() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('revealed');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+})();
+
+// ── Demo Ring Animation ──
+(function() {
+  const DEMO_GOAL = 2000;
+  const demoMeals = [
+    { name: '🥑 Avocado Toast', calories: 320, delay: 1000 },
+    { name: '🥗 Grilled Chicken Salad', calories: 450, delay: 3000 },
+    { name: '🍝 Pasta Bolognese', calories: 580, delay: 5000 },
+    { name: '🍫 Dark Chocolate (2 squares)', calories: 140, delay: 7000 },
+  ];
+
+  const ring = document.getElementById('demoRing');
+  const remainingEl = document.getElementById('demoRemaining');
+  const container = document.getElementById('demoMealsContainer');
+  const circumference = 2 * Math.PI * 42;
+  let consumed = 0;
+
+  function updateRing() {
+    const remaining = Math.max(0, DEMO_GOAL - consumed);
+    const pct = consumed / DEMO_GOAL;
+    ring.style.strokeDashoffset = circumference - (pct) * circumference;
+    remainingEl.textContent = remaining.toLocaleString();
+    if (remaining <= 0) remainingEl.textContent = '0';
+  }
+
+  ring.style.strokeDashoffset = '0';
+  remainingEl.textContent = DEMO_GOAL.toLocaleString();
+
+  function addDemoMeal(meal, index) {
+    setTimeout(() => {
+      const empty = container.querySelector('.text-center');
+      if (empty) container.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = 'flex items-center justify-between p-3 bg-surface-container-high/40 rounded-xl border border-outline-variant/10 demo-meal';
+      div.style.animationDelay = '0s';
+      div.innerHTML = `
+        <span class="text-sm font-medium text-on-surface">${meal.name}</span>
+        <span class="text-sm font-bold font-display text-primary">+${meal.calories}</span>
+      `;
+      container.appendChild(div);
+      consumed += meal.calories;
+      updateRing();
+      if (index === demoMeals.length - 1) {
+        setTimeout(() => {
+          const status = document.createElement('div');
+          status.className = 'text-center pt-4 border-t border-outline-variant/20 mt-4 demo-meal';
+          status.style.animationDelay = '0s';
+          status.innerHTML = `
+            <span class="text-sm font-semibold text-secondary">🎯 ${DEMO_GOAL.toLocaleString()} kcal goal set</span>
+            <p class="text-xs text-on-surface-variant mt-1">That's how easy it is.<br/>Sign in to track your own meals.</p>
+          `;
+          container.appendChild(status);
+        }, 600);
+      }
+    }, meal.delay);
+  }
+
+  demoMeals.forEach((meal, i) => addDemoMeal(meal, i));
+})();
+</script>
+
+</body>
+</html>

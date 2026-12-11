@@ -1,0 +1,7 @@
+.env
+chroma_db/
+pdfs/
+__pycache__/
+*.pyc
+.vscode/
+test_results*.txt

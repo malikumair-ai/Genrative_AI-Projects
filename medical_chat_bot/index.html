@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealBuddy — Your Health, Our Mission</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.8/build/spline-viewer.js"></script>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #07070d;
+      --surface: #0d0d1a;
+      --card: rgba(255, 255, 255, 0.025);
+      --card-hover: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.05);
+      --primary: #E63946;
+      --primary-dim: rgba(230, 57, 70, 0.10);
+      --primary-glow: rgba(230, 57, 70, 0.25);
+      --accent: #48cae4;
+      --accent-dim: rgba(72, 202, 228, 0.08);
+      --text: #f0f0f5;
+      --text-secondary: #8888a4;
+      --text-muted: #4a4a5e;
+      --radius: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; font-family: inherit; border: none; outline: none; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+
+    /* ── Spotlight card effect ── */
+    .card-spotlight {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-spotlight::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(800px circle at var(--sx, 50%) var(--sy, 50%), rgba(230,57,70,0.07), transparent 40%);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .card-spotlight:hover::before {
+      opacity: 1;
+    }
+
+    .card-spotlight > * {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── Mouse glow ── */
+    #mouse-glow {
+      position: fixed;
+      top: 0; left: 0;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(230, 57, 70, 0.06), transparent 70%);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s;
+      will-change: transform;
+    }
+
+    @media (pointer: coarse) { #mouse-glow { display: none; } }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      height: 72px;
+      background: rgba(7, 7, 13, 0.6);
+      backdrop-filter: blur(20px) saturate(1.4);
+      -webkit-backdrop-filter: blur(20px) saturate(1.4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: border-color 0.3s;
+    }
+
+    nav.scrolled { border-color: rgba(255, 255, 255, 0.08); }
+
+    nav .logo {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    nav .logo .mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: var(--primary);
+      border-radius: 8px;
+      font-size: 18px;
+    }
+
+    nav .logo span { color: var(--text); }
+    nav .logo .accent { color: var(--primary); }
+
+    nav .links { display: flex; gap: 32px; }
+
+    nav .links a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: color 0.2s;
+      position: relative;
+    }
+
+    nav .links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0; right: 0;
+      height: 2px;
+      background: var(--primary);
+      transform: scaleX(0);
+      transition: transform 0.2s;
+    }
+
+    nav .links a:hover { color: var(--text); }
+    nav .links a:hover::after { transform: scaleX(1); }
+
+    nav .nav-cta {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    nav .nav-cta:hover {
+      background: #c1121f;
+      box-shadow: 0 0 30px rgba(230, 57, 70, 0.3);
+      transform: translateY(-1px);
+    }
+
+    nav .mobile-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 24px;
+      padding: 4px;
+    }
+
+    /* ── Universal section ── */
+    section { position: relative; }
+    section .container { will-change: transform; transition: transform 0.15s linear; }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+
+    .section-label::before {
+      content: '';
+      width: 24px;
+      height: 1.5px;
+      background: var(--primary);
+    }
+
+    .section-title {
+      font-size: clamp(32px, 5vw, 48px);
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 560px;
+    }
+
+    /* ── Hero ── */
+    #hero {
+      position: relative;
+      height: 200vh;
+      z-index: 1;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    #hero .hero-spline {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.4;
+      --spline-viewer-target-scale: 1.2;
+    }
+
+    #hero .hero-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      will-change: transform;
+      z-index: 1;
+    }
+
+    #hero .hero-sticky .hero-scroll-content {
+      width: 100%;
+      padding: 60px 24px;
+      will-change: transform;
+    }
+
+    #hero .container {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 48px;
+      align-items: center;
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 20px;
+      padding: 6px 14px;
+      background: var(--accent-dim);
+      border-radius: 100px;
+    }
+
+    .hero h1 {
+      font-size: clamp(68px, 9vw, 120px);
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1.06;
+      margin-bottom: 0;
+    }
+
+    .hero h1 .gradient {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero .hero-sub {
+      font-size: clamp(18px, 2.4vw, 24px);
+      color: var(--text-secondary);
+      margin-top: 64px;
+      margin-bottom: 36px;
+      line-height: 1.6;
+      max-width: 540px;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+      margin-bottom: 40px;
+    }
+
+    .btn-primary, .btn-secondary {
+      padding: 14px 32px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #c1121f;
+      box-shadow: 0 0 40px rgba(230, 57, 70, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--card-hover);
+      border-color: rgba(255,255,255,0.12);
+      transform: translateY(-2px);
+    }
+
+    /* ── Chat Preview ── */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-preview {
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(230, 57, 70, 0.05), 0 0 160px rgba(72, 202, 228, 0.02);
+      position: relative;
+    }
+
+    .chat-preview::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 17px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(230,57,70,0.2), transparent 40%, rgba(72,202,228,0.15));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .chat-preview-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .chat-preview-header .cph-avatars {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .chat-preview-header .cph-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--surface);
+      flex-shrink: 0;
+    }
+
+    .chat-preview-header .cph-avatar:last-child {
+      margin-left: -8px;
+    }
+
+    .chat-preview-header .info { flex: 1; min-width: 0; }
+
+    .chat-preview-header .name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chat-preview-header .status {
+      font-size: 11px;
+      color: #22c55e;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chat-preview-header .status::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .chat-preview-body {
+      padding: 14px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-preview-body .msg {
+      max-width: 90%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      opacity: 0;
+      animation: msg-in 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+    }
+
+    .chat-preview-body .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .chat-preview-body .msg.user:nth-child(1) { animation-delay: 0.3s; }
+    .chat-preview-body .msg.user:nth-child(3) { animation-delay: 2.8s; }
+
+    .chat-preview-body .msg.doc {
+      align-self: flex-start;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-bottom-left-radius: 3px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      animation-delay: 1.4s;
+    }
+
+    .chat-preview-body .msg.doc[data-doctor="james"] { animation-delay: 4.2s; }
+
+    .chat-preview-body .msg.doc .d-mini {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .chat-preview-body .typing {
+      align-self: flex-start;
+      display: flex;
+      gap: 5px;
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      opacity: 0;
+      animation: msg-in 0.3s ease 1.5s forwards;
+    }
+
+    .chat-preview-body .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: typing-bounce 1.2s ease-in-out infinite;
+    }
+
+    .chat-preview-body .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-preview-body .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .chat-preview-footer {
+      padding: 8px 16px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-preview-footer .input-placeholder {
+      flex: 1;
+      height: 30px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+    }
+
+    .chat-preview-footer .send-placeholder {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ── Aurora blobs ── */
+    .aurora {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.12;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .aurora-1 {
+      width: 600px; height: 600px;
+      background: var(--primary);
+      top: -200px; left: -200px;
+      animation: aurora-drift-1 25s ease-in-out infinite;
+    }
+
+    .aurora-2 {
+      width: 500px; height: 500px;
+      background: var(--accent);
+      bottom: -150px; right: -150px;
+      animation: aurora-drift-2 30s ease-in-out infinite;
+    }
+
+    .aurora-3 {
+      width: 400px; height: 400px;
+      background: #7c3aed;
+      top: 50%; left: 50%;
+      animation: aurora-drift-3 20s ease-in-out infinite;
+    }
+
+    @keyframes aurora-drift-1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(120px, -80px) scale(1.15); }
+      66% { transform: translate(-60px, 60px) scale(0.9); }
+    }
+
+    @keyframes aurora-drift-2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(-80px, -60px) scale(0.9); }
+      66% { transform: translate(60px, 40px) scale(1.1); }
+    }
+
+    @keyframes aurora-drift-3 {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-40%, -60%) scale(1.2); }
+    }
+
+    #hero .container { position: relative; z-index: 1; }
+
+    /* ── Stats / Trust strip ── */
+    #trust {
+      padding: 0;
+      border-top: 1px solid var(--card-border);
+      border-bottom: 1px solid var(--card-border);
+      overflow: hidden;
+    }
+
+    #trust .trust-track {
+      display: flex;
+      gap: 64px;
+      padding: 28px 24px;
+      width: max-content;
+      animation: trustScroll 30s linear infinite;
+    }
+
+    @keyframes trustScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    #trust .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    #trust .trust-item .num {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 36px;
+      font-weight: 800;
+      white-space: nowrap;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    #trust .trust-item .label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    /* ── Reveal animation ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+
+    /* ── How it works ── */
+    #how {
+      padding: 100px 24px;
+    }
+
+    #how .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    #how .section-header .section-sub { margin: 0 auto; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      position: relative;
+    }
+
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 36px 28px;
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .step-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255,255,255,0.1);
+      transform: translateY(-4px);
+    }
+
+    .step-card .step-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary-dim);
+      border: 1px solid rgba(230,57,70,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--primary);
+      margin: 0 auto 20px;
+    }
+
+    .step-card h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .step-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* ── Features ── */
+    #features {
+      padding: 100px 24px;
+      background: var(--surface);
+    }
+
+    #features .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    #features .section-header .section-sub { margin: 0 auto; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .feature-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255,255,255,0.1);
+      transform: translateY(-4px);
+    }
+
+    .feature-card .f-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--primary-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 { font-size: 16px; margin-bottom: 8px; }
+
+    .feature-card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── Doctors ── */
+    #doctors {
+      padding: 100px 24px;
+    }
+
+    #doctors .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    #doctors .section-header .section-sub { margin: 0 auto; }
+
+    .doctors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .doctor-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 32px;
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .doctor-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255,255,255,0.1);
+      transform: translateY(-4px);
+    }
+
+    .doctor-card .d-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 2px solid rgba(230,57,70,0.15);
+    }
+
+    .doctor-card .d-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .doctor-card .d-info h3 { font-size: 18px; }
+
+    .doctor-card .d-info .d-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 100px;
+      margin: 6px 0 8px;
+    }
+
+    .doctor-card .d-info .d-tag.warm { background: rgba(230,57,70,0.1); color: var(--primary); }
+    .doctor-card .d-info .d-tag.clinical { background: var(--accent-dim); color: var(--accent); }
+
+    .doctor-card .d-info p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── Testimonials Columns ── */
+    #testimonials {
+      padding: 100px 24px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    #testimonials .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    #testimonials .section-header .section-sub { margin: 0 auto; }
+
+    .test-col-grid {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, black 25%, black 75%, transparent);
+      max-height: 740px;
+      overflow: hidden;
+    }
+
+    .test-col {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      animation: testScroll var(--dur, 20s) linear infinite;
+    }
+
+    .test-col:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes testScroll {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+
+    .test-col-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 320px;
+      transition: border-color 0.25s;
+    }
+
+    .test-col-card:hover {
+      border-color: rgba(230,57,70,0.15);
+    }
+
+    .test-col-card .tcc-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .test-col-card .tcc-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .test-col-card .tcc-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+    }
+
+    .test-col-card .tcc-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .test-col-card .tcc-info .tcc-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .test-col-card .tcc-info .tcc-role {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1024px) {
+      .test-col:nth-child(3) { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .test-col:nth-child(2) { display: none; }
+      .test-col-card { width: 100%; }
+      .test-col-grid { max-height: 560px; }
+      #testimonials { padding: 60px 16px; }
+    }
+
+    /* ── Final CTA ── */
+    #cta {
+      padding: 120px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #cta .aurora-container {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #cta .container { position: relative; z-index: 1; }
+
+    #cta h2 {
+      font-size: clamp(36px, 5vw, 52px);
+      margin-bottom: 16px;
+    }
+
+    #cta p {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 500px;
+      margin: 0 auto 36px;
+    }
+
+    #cta .btn-primary {
+      padding: 18px 44px;
+      font-size: 17px;
+      border-radius: 14px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      padding: 40px 24px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    footer .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    footer .f-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    footer .f-links a {
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+
+    footer .f-links a:hover { color: var(--text-secondary); }
+
+    footer p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* ── Mobile nav overlay ── */
+    .mobile-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(7,7,13,0.95);
+      backdrop-filter: blur(20px);
+      z-index: 999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .mobile-overlay.open { display: flex; }
+
+    .mobile-overlay a {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text);
+      transition: color 0.2s;
+    }
+
+    .mobile-overlay a:hover { color: var(--primary); }
+
+    .mobile-overlay .close-btn {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 28px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 1024px) {
+      #hero { height: 150vh; }
+
+      #hero .container {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .hero h1 { font-size: 52px; text-align: center; }
+      .hero .hero-sub { margin: 0 auto 28px; text-align: center; max-width: 420px; }
+      .hero-text { text-align: center; }
+      .hero-label { margin-left: auto; margin-right: auto; }
+      .hero-btns { justify-content: center; }
+
+
+      .hero-right { max-width: 420px; margin: 0 auto; }
+
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      nav { padding: 0 20px; }
+      nav .links { display: none; }
+      nav .nav-cta { display: none; }
+      nav .mobile-toggle { display: block; }
+
+      .hero h1 { font-size: 36px; letter-spacing: -1.5px; }
+      .hero .hero-sub { font-size: 15px; max-width: 320px; }
+
+
+      .steps { grid-template-columns: 1fr; }
+      .steps::before { display: none; }
+
+      .features-grid { grid-template-columns: 1fr; }
+
+      .doctors-grid { grid-template-columns: 1fr; }
+
+      .test-col-grid { max-height: 500px; }
+
+      footer .container { flex-direction: column; text-align: center; }
+
+      #trust .trust-track { animation-duration: 20s; gap: 40px; padding: 20px 16px; }
+    }
+
+    @media (max-width: 480px) {
+      .hero h1 { font-size: 30px; letter-spacing: -1px; }
+      .hero .hero-sub { font-size: 13px; max-width: 240px; }
+
+      .doctor-card { flex-direction: column; align-items: center; text-align: center; }
+    }
+
+    /* ── Reduced motion ── */
+    @media (prefers-reduced-motion: reduce) {
+      section .container { transform: none !important; }
+      .aurora, #mouse-glow { display: none; }
+      .reveal { opacity: 1; transform: none; }
+      .chat-preview-body .msg { opacity: 1; animation: none; }
+      .chat-preview-body .msg.user,
+      .chat-preview-body .msg.doc { animation-delay: 0s; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="mouse-glow"></div>
+
+  <nav id="nav">
+    <div class="logo">
+      <span class="mark">+</span>
+      <span>HealBuddy</span>
+    </div>
+    <div class="links">
+      <a href="#hero">Home</a>
+      <a href="#how">How It Works</a>
+      <a href="#features">Features</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#testimonials">Testimonials</a>
+    </div>
+    <button class="nav-cta chat-trigger">Start Chat</button>
+    <button class="mobile-toggle" id="mobile-open" aria-label="Open menu">☰</button>
+  </nav>
+
+  <div class="mobile-overlay" id="mobile-overlay">
+    <button class="close-btn" id="mobile-close" aria-label="Close menu">✕</button>
+    <a href="#hero">Home</a>
+    <a href="#how">How It Works</a>
+    <a href="#features">Features</a>
+    <a href="#doctors">Doctors</a>
+    <a href="#testimonials">Testimonials</a>
+    <button class="btn-primary chat-trigger" style="margin-top:16px">Start Chat</button>
+  </div>
+
+  <!-- ═══ HERO ═══ -->
+  <section id="hero">
+    <spline-viewer url="https://prod.spline.design/PyzDhpQ9E5f1E3MT/scene.splinecode" class="hero-spline" hide-splash="true"></spline-viewer>
+    <div class="hero-sticky">
+      <div class="hero-scroll-content">
+        <div class="container">
+          <div class="hero-text">
+            <div class="hero-label">AI-Powered Healthcare</div>
+            <h1>Your Health<br><span class="gradient">Intelligence</span></h1>
+            <p class="hero-sub">AI-powered medical guidance, from the doctors you trust. Get instant advice, symptom analysis, and peace of mind — anytime, anywhere.</p>
+            <div class="hero-btns">
+              <button class="btn-primary chat-trigger">Start Consultation →</button>
+              <a href="#how" class="btn-secondary">How It Works</a>
+            </div>
+          </div>
+          <div class="hero-right">
+            <div class="chat-preview" id="hero-chat">
+              <div class="chat-preview-header">
+                <div class="cph-avatars">
+                  <img src="assets/dr-sarah.png" alt="Dr. Elena" class="cph-avatar">
+                  <img src="assets/dr-james.png" alt="Dr. James" class="cph-avatar">
+                </div>
+                <div class="info">
+                  <div class="name">Dr. Elena & Dr. James</div>
+                  <div class="status">Online</div>
+                </div>
+              </div>
+              <div class="chat-preview-body" id="hero-chat-body">
+                <div class="msg user">I've had a headache for 3 days. What should I do?</div>
+                <div class="msg doc" data-doctor="elena"><img src="assets/dr-sarah.png" class="d-mini" alt="Dr. Elena"><span>That sounds uncomfortable! Can you describe the pain — is it throbbing or constant? Any other symptoms like nausea or light sensitivity?</span></div>
+                <div class="msg user">It's throbbing, on the right side. Light hurts.</div>
+                <div class="msg doc" data-doctor="james"><img src="assets/dr-james.png" class="d-mini" alt="Dr. James"><span>Classic migraine pattern. Rest in a dark room, hydrate, and try ibuprofen. If it persists beyond 48 hours or you've never had this before, see a GP.</span></div>
+              </div>
+              <div class="chat-preview-footer">
+                <div class="input-placeholder">Ask a follow-up...</div>
+                <div class="send-placeholder">↑</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ TRUST STRIP (Scrolling Marquee) ═══ -->
+  <section id="trust">
+    <div class="trust-track">
+      <div class="trust-item"><span class="num">10,000+</span><span class="label">Patients served</span></div>
+      <div class="trust-item"><span class="num">24/7</span><span class="label">Round-the-clock care</span></div>
+      <div class="trust-item"><span class="num">4.9★</span><span class="label">Average rating</span></div>
+      <div class="trust-item"><span class="num">98%</span><span class="label">Satisfaction rate</span></div>
+      <!-- duplicate for seamless loop -->
+      <div class="trust-item"><span class="num">10,000+</span><span class="label">Patients served</span></div>
+      <div class="trust-item"><span class="num">24/7</span><span class="label">Round-the-clock care</span></div>
+      <div class="trust-item"><span class="num">4.9★</span><span class="label">Average rating</span></div>
+      <div class="trust-item"><span class="num">98%</span><span class="label">Satisfaction rate</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ HOW IT WORKS ═══ -->
+  <section id="how">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label reveal">Simple Process</div>
+        <h2 class="section-title reveal reveal-delay-1">How It Works</h2>
+        <p class="section-sub reveal reveal-delay-2">Three simple steps to get the care you need — no appointments, no waiting rooms, no hassle.</p>
+      </div>
+      <div class="steps">
+        <div class="step-card card-spotlight reveal reveal-delay-1">
+          <div class="step-num">01</div>
+          <h3>Start a Chat</h3>
+          <p>Click the chat bubble and introduce yourself. Choose your preferred doctor — warm or professional.</p>
+        </div>
+        <div class="step-card card-spotlight reveal reveal-delay-2">
+          <div class="step-num">02</div>
+          <h3>Describe Your Symptoms</h3>
+          <p>Tell us what you're feeling. Upload photos of rashes, injuries, or prescriptions for instant analysis.</p>
+        </div>
+        <div class="step-card card-spotlight reveal reveal-delay-3">
+          <div class="step-num">03</div>
+          <h3>Get Medical Guidance</h3>
+          <p>Receive clear, actionable advice from our AI assistant. Available 24/7 for follow-up questions.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FEATURES ═══ -->
+  <section id="features">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label reveal">Why HealBuddy</div>
+        <h2 class="section-title reveal reveal-delay-1">Everything You Need</h2>
+        <p class="section-sub reveal reveal-delay-2">A comprehensive healthcare companion designed to put medical expertise at your fingertips.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card card-spotlight reveal reveal-delay-1">
+          <div class="f-icon">🩺</div>
+          <h3>Expert Physicians</h3>
+          <p>Board-certified doctors with years of experience across all major specialties, available on demand.</p>
+        </div>
+        <div class="feature-card card-spotlight reveal reveal-delay-2">
+          <div class="f-icon">💬</div>
+          <h3>Instant Chat</h3>
+          <p>Message your doctor directly and get quick answers to your health questions — no scheduling needed.</p>
+        </div>
+        <div class="feature-card card-spotlight reveal reveal-delay-3">
+          <div class="f-icon">📸</div>
+          <h3>Photo Analysis</h3>
+          <p>Snap a photo of rashes, injuries, or prescriptions. Our AI vision reads and analyzes them instantly.</p>
+        </div>
+        <div class="feature-card card-spotlight reveal reveal-delay-2">
+          <div class="f-icon">📅</div>
+          <h3>Same-Day Appointments</h3>
+          <p>Book a video or in-person visit today — no long waiting lists, no phone tag.</p>
+        </div>
+        <div class="feature-card card-spotlight reveal reveal-delay-3">
+          <div class="f-icon">💊</div>
+          <h3>Prescription Refills</h3>
+          <p>Request refills online and pick up at your nearest pharmacy. Less hassle, more health.</p>
+        </div>
+        <div class="feature-card card-spotlight reveal reveal-delay-4">
+          <div class="f-icon">🔒</div>
+          <h3>HIPAA Compliant</h3>
+          <p>Your data is encrypted and protected with industry-leading security. Your privacy is our priority.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ DOCTORS ═══ -->
+  <section id="doctors">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label reveal">Our Team</div>
+        <h2 class="section-title reveal reveal-delay-1">Meet Your Doctors</h2>
+        <p class="section-sub reveal reveal-delay-2">Choose the physician that matches your needs — each with a distinct approach to care.</p>
+      </div>
+      <div class="doctors-grid">
+        <div class="doctor-card card-spotlight reveal reveal-delay-1">
+          <div class="d-avatar"><img src="assets/dr-sarah.png" alt="Dr. Elena"></div>
+          <div class="d-info">
+            <h3>Dr. Elena</h3>
+            <span class="d-tag warm">Caring & Warm</span>
+            <p>A compassionate physician with a gentle bedside manner. She listens carefully and explains everything in plain language. Perfect for those who want a reassuring, empathetic conversation.</p>
+          </div>
+        </div>
+        <div class="doctor-card card-spotlight reveal reveal-delay-2">
+          <div class="d-avatar"><img src="assets/dr-james.png" alt="Dr. James"></div>
+          <div class="d-info">
+            <h3>Dr. James</h3>
+            <span class="d-tag clinical">Professional & Direct</span>
+            <p>A clinical expert who gets straight to the point. He provides precise, evidence-based guidance with efficiency. Ideal when you want a straightforward, no-nonsense medical opinion.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ PATIENT STORIES (Scrolling Columns) ═══ -->
+  <section id="testimonials">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-label">Patient Stories</div>
+        <h2 class="section-title">Loved by Thousands</h2>
+        <p class="section-sub">Hear from people who transformed their healthcare experience with HealBuddy.</p>
+      </div>
+      <div class="test-col-grid" id="test-col-grid">
+        <!-- columns injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ FINAL CTA ═══ -->
+  <section id="cta">
+    <div class="aurora-container">
+      <div class="aurora aurora-1" style="top:-300px;left:-200px;"></div>
+      <div class="aurora aurora-2" style="bottom:-300px;right:-200px;"></div>
+    </div>
+    <div class="container">
+      <h2 class="reveal">Ready to Transform<br>Your Healthcare?</h2>
+      <p class="reveal reveal-delay-1">Join thousands of patients who've made HealBuddy their trusted health companion. Start your journey in seconds.</p>
+      <button class="btn-primary chat-trigger reveal reveal-delay-2">💬 Start Your Consultation</button>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER ═══ -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 HealBuddy. For reference only, not medical advice.</p>
+      <div class="f-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // ── Mouse glow ──
+      var glow = document.getElementById('mouse-glow');
+      document.addEventListener('mousemove', function (e) {
+        glow.style.transform = 'translate(' + (e.clientX - 250) + 'px, ' + (e.clientY - 250) + 'px)';
+      });
+
+      // ── Nav scroll effect ──
+      var nav = document.getElementById('nav');
+      window.addEventListener('scroll', function () {
+        nav.classList.toggle('scrolled', window.scrollY > 40);
+      });
+
+      // ── Scroll reveal ──
+      var revealEls = document.querySelectorAll('.reveal');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+      revealEls.forEach(function (el) { observer.observe(el); });
+
+      // ── Chat trigger buttons ──
+      document.querySelectorAll('.chat-trigger').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var params = new URLSearchParams(window.location.search);
+          var key = params.get('key') || '';
+          var url = 'chat.html';
+          if (key) url += '?key=' + encodeURIComponent(key);
+          window.location.href = url;
+        });
+      });
+
+      // ── Mobile menu ──
+      document.getElementById('mobile-open').addEventListener('click', function () {
+        document.getElementById('mobile-overlay').classList.add('open');
+      });
+      document.getElementById('mobile-close').addEventListener('click', function () {
+        document.getElementById('mobile-overlay').classList.remove('open');
+      });
+      document.getElementById('mobile-overlay').querySelectorAll('a').forEach(function (a) {
+        a.addEventListener('click', function () {
+          document.getElementById('mobile-overlay').classList.remove('open');
+        });
+      });
+
+      // ── Testimonials Scrolling Columns ──
+      (function () {
+        var testimonials = [
+          { text: 'I had a question about my medication at 10 PM and got a response within minutes. The AI assistant was incredibly knowledgeable and reassuring. Truly a game-changer for managing my health.', image: 'https://randomuser.me/api/portraits/women/1.jpg', name: 'Elena Martinez', role: 'Patient' },
+          { text: 'Being able to describe my symptoms and get immediate guidance without waiting for an appointment gave me peace of mind. I use it for every health concern now.', image: 'https://randomuser.me/api/portraits/men/2.jpg', name: 'James Kim', role: 'Patient' },
+          { text: 'The photo analysis feature is incredible. I uploaded a picture of a skin rash and got detailed information within seconds. It recommended I see a dermatologist, which was spot on.', image: 'https://randomuser.me/api/portraits/women/3.jpg', name: 'Sarah Lopez', role: 'Patient' },
+          { text: 'I travel frequently and having 24/7 access to a medical AI that remembers my history is invaluable. It\'s like having a family doctor in my pocket wherever I go.', image: 'https://randomuser.me/api/portraits/men/4.jpg', name: 'Michael Ross', role: 'Patient' },
+          { text: 'The compassionate care and quick responses have made managing my family\'s health so much easier. My kids love talking to Dr. Elena!', image: 'https://randomuser.me/api/portraits/women/5.jpg', name: 'Priya Sharma', role: 'Patient' },
+          { text: 'As someone with a chronic condition, having 24/7 access to medical guidance has been life-changing. The symptom tracking is incredibly helpful.', image: 'https://randomuser.me/api/portraits/men/6.jpg', name: 'David Chen', role: 'Patient' },
+          { text: 'I was skeptical about AI healthcare at first, but the accuracy of the diagnosis suggestions and the warmth of the interaction won me over completely.', image: 'https://randomuser.me/api/portraits/women/7.jpg', name: 'Amara Okafor', role: 'Patient' },
+          { text: 'The prescription reminder and medication interaction checker gave me confidence I was managing my treatment correctly. Absolutely essential tool.', image: 'https://randomuser.me/api/portraits/men/8.jpg', name: 'Carlos Mendez', role: 'Patient' },
+          { text: 'My elderly mother uses this daily. The simple interface and caring responses make it accessible even for those less tech-savvy.', image: 'https://randomuser.me/api/portraits/women/9.jpg', name: 'Aisha Patel', role: 'Patient' }
+        ];
+
+        function splitInto(arr, n) {
+          var result = [];
+          for (var i = 0; i < arr.length; i += n) result.push(arr.slice(i, i + n));
+          return result;
+        }
+
+        var columns = splitInto(testimonials, 3);
+        var durations = [20, 25, 22];
+        var grid = document.getElementById('test-col-grid');
+
+        columns.forEach(function (col, ci) {
+          var colEl = document.createElement('div');
+          colEl.className = 'test-col';
+          colEl.style.setProperty('--dur', durations[ci] + 's');
+
+          var doubled = col.concat(col);
+          doubled.forEach(function (t) {
+            var card = document.createElement('div');
+            card.className = 'test-col-card card-spotlight';
+            card.innerHTML =
+              '<div class="tcc-text">' + t.text + '</div>' +
+              '<div class="tcc-author">' +
+                '<div class="tcc-avatar"><img src="' + t.image + '" alt="' + t.name + '"></div>' +
+                '<div class="tcc-info">' +
+                  '<div class="tcc-name">' + t.name + '</div>' +
+                  '<div class="tcc-role">' + t.role + '</div>' +
+                '</div>' +
+              '</div>';
+            colEl.appendChild(card);
+          });
+          grid.appendChild(colEl);
+        });
+      })();
+
+      // ── Spotlight card mouse tracking ──
+      document.querySelectorAll('.card-spotlight').forEach(function (card) {
+        card.addEventListener('mousemove', function (e) {
+          var rect = card.getBoundingClientRect();
+          var x = ((e.clientX - rect.left) / rect.width) * 100;
+          var y = ((e.clientY - rect.top) / rect.height) * 100;
+          card.style.setProperty('--sx', x + '%');
+          card.style.setProperty('--sy', y + '%');
+        });
+      });
+
+      // ── Hide Spline branding ──
+      document.querySelector('spline-viewer')?.addEventListener('load', function () {
+        function scrub(root) {
+          if (!root) return;
+          // Remove any link that points to Spline
+          root.querySelectorAll('a').forEach(function (a) {
+            if (a.href && a.href.includes('spline.design')) {
+              a.remove();
+              return;
+            }
+          });
+          // Remove badges/icons that contain "Spline" text
+          root.querySelectorAll('*').forEach(function (el) {
+            if (el.textContent && el.textContent.trim().includes('Spline')) {
+              var parent = el.closest('a');
+              (parent || el).remove();
+            }
+          });
+        }
+        scrub(this.shadowRoot);
+        var obs = new MutationObserver(function () { scrub(this.shadowRoot); }.bind(this));
+        obs.observe(this.shadowRoot, { childList: true, subtree: true });
+      });
+
+      // ── 3D Scroll effect (all sections) ──
+      var sections3d = [
+        { el: document.getElementById('hero') },
+        { el: document.getElementById('how') },
+        { el: document.getElementById('features') },
+        { el: document.getElementById('doctors') },
+        { el: document.getElementById('testimonials') },
+        { el: document.getElementById('cta') }
+      ];
+
+      sections3d.forEach(function (s) {
+        if (s.el && s.el.id === 'hero') {
+          s.scrollContent = s.el.querySelector('.hero-scroll-content');
+        } else if (s.el) {
+          s.inner = s.el.querySelector('.container');
+        }
+      });
+
+      function update3DScroll() {
+        sections3d.forEach(function (s) {
+          if (!s.el) return;
+          var rect = s.el.getBoundingClientRect();
+          var vh = window.innerHeight;
+
+          if (s.scrollContent) {
+            var heroProgress = Math.max(0, Math.min(1, -rect.top / (rect.height - vh)));
+            var hs = 1 - heroProgress * 0.08;
+            var hy = heroProgress * 40;
+            s.scrollContent.style.transform = 'scale(' + hs + ') translateY(' + hy + 'px)';
+          } else if (s.inner) {
+            var sectionCenter = rect.top + rect.height / 2;
+            var viewportCenter = vh / 2;
+            var dist = (sectionCenter - viewportCenter) / (vh * 0.8);
+            var progress = Math.max(-1, Math.min(1, dist));
+            var scale = 1 - Math.abs(progress) * 0.04;
+            var translateY = progress * 20;
+            s.inner.style.transform = 'perspective(800px) scale(' + scale + ') translateY(' + translateY + 'px)';
+          }
+        });
+      }
+
+      window.addEventListener('scroll', update3DScroll);
+      window.addEventListener('resize', update3DScroll);
+
+      // ── Chat preview loop ──
+      (function loopPreview() {
+        var msgs = document.querySelectorAll('#hero-chat-body .msg');
+        function resetAnimation(el) {
+          if (!el) return;
+          el.style.animation = 'none';
+          void el.offsetHeight;
+          el.style.animation = '';
+        }
+        setInterval(function () {
+          msgs.forEach(resetAnimation);
+        }, 8000);
+      })();
+    })();
+  </script>
+</body>
+</html>
